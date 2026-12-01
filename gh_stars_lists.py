@@ -318,18 +318,15 @@ def gh_graphql(query, variables=None):
     return r['data']
 
 LIST_ITEM_FIELDS = "id nameWithOwner url description isArchived"
+# Lists per GraphQL page. 100 lists x 100 items took ~10 s, right at GitHub's GraphQL timeout,
+# and returned HTTP 502/504 on ~40% of calls (1 Dec 2026); 8 lists per page answer in ~5 s.
+LISTS_PAGE_SIZE = 8
 
-def get_live_lists_paginated():
-    """Fetches all user lists with complete paginated members.
-
-    Returns (viewer_login, {list_name: {'id', 'description', 'members': {repo_id: nameWithOwner},
-    'items': [{id, nameWithOwner, url, description, isArchived}]}}).
-    """
-    query_lists = """
+QUERY_LISTS = """
     query($after: String) {
       viewer {
         login
-        lists(first: 100, after: $after) {
+        lists(first: %d, after: $after) {
           totalCount
           pageInfo { hasNextPage endCursor }
           nodes {
@@ -345,7 +342,15 @@ def get_live_lists_paginated():
         }
       }
     }
-    """ % LIST_ITEM_FIELDS
+""" % (LISTS_PAGE_SIZE, LIST_ITEM_FIELDS)
+
+def get_live_lists_paginated():
+    """Fetches all user lists with complete paginated members.
+
+    Returns (viewer_login, {list_name: {'id', 'description', 'members': {repo_id: nameWithOwner},
+    'items': [{id, nameWithOwner, url, description, isArchived}]}}).
+    """
+    query_lists = QUERY_LISTS
     query_items = """
     query($id: ID!, $after: String) {
       node(id: $id) {
@@ -1003,6 +1008,8 @@ def run_tests():
     classifier_failures = len(failures)
     failures += _test_render_catalog()
     failures += _test_resolve_manifest()
+    if f"lists(first: {LISTS_PAGE_SIZE}," not in QUERY_LISTS or not 1 <= LISTS_PAGE_SIZE <= 10:
+        failures.append(f"lists query must page at most 10 lists per call (GraphQL 502 at 100), got {LISTS_PAGE_SIZE}")
     for stderr, expected in [("gh: unexpected end of JSON input", True), ("HTTP 502 Bad Gateway", True),
                              ("unexpected EOF", True), ("HTTP 401: Bad credentials", False),
                              ("GraphQL: Could not resolve to a node", False), ("", False)]:
