@@ -1,6 +1,6 @@
 # gh-stars-lists
 
-Keep every GitHub star in **exactly one** [GitHub List](https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-your-personal-account/managing-your-stars), without letting a script touch your account blindly.
+Keep every GitHub star in **exactly one** [GitHub List](https://docs.github.com/en/get-started/exploring-projects-on-github/saving-repositories-with-stars#organizing-starred-repositories-with-lists), without letting a script touch your account blindly.
 
 GitHub caps you at 32 Lists and gives you no tool to sort hundreds of stars into them. This is a single Python file on top of the GitHub CLI that:
 
@@ -15,6 +15,17 @@ Built and used on a real account: 522 stars sorted into 32 lists, audit `PASS`.
 ![gh-stars-lists planning, applying and auditing six new stars](assets/demo.gif)
 
 *Replay of a real run on 21 Nov 2026: six new stars get a proposed list, the reviewed manifest is applied, and the audit passes.*
+
+## Try it in a minute
+
+No GitHub login needed. This runs the offline test suite and shows the list names the classifier can propose:
+
+```bash
+git clone https://github.com/alfindigital/gh-stars-lists
+cd gh-stars-lists
+python gh_stars_lists.py --test
+python gh_stars_lists.py --taxonomy
+```
 
 ## Requirements
 
